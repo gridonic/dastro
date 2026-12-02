@@ -6,6 +6,7 @@ import { execSync } from 'child_process';
 import { isDastroProject } from '../context.js';
 
 const TEMPLATE_REPO = 'git@github.com:gridonic/astro-boilerplate.git';
+const TEMPLATE_REPO_SLUG = 'gridonic/astro-boilerplate';
 
 // The project is already scaffolded once the boilerplate has been cloned and
 // installed (package.json declares `dastro`). In resume mode this no-ops.
@@ -21,10 +22,11 @@ export async function step(projectPath, ctx) {
     return { skipped: true };
   }
 
-  const { readableName, slug, datoToken } = await ctx.resolve([
+  const { readableName, slug, datoToken, ghOrg } = await ctx.resolve([
     'readableName',
     'slug',
     'datoToken',
+    'ghOrg',
   ]);
   // CMA token is sensitive: it goes into .env only, never .env.example.
   const cmaToken = ctx.peek('cmaToken') || '';
@@ -66,7 +68,20 @@ export async function step(projectPath, ctx) {
   const packageJsonPath = join(projectPath, 'package.json');
   const packageJson = JSON.parse(readFileSync(packageJsonPath, 'utf8'));
   packageJson.name = slug;
+  // A fresh project starts its own versioning, independent of the boilerplate.
+  packageJson.version = '0.0.0';
   writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2));
+
+  // Point AGENTS.md at the new project's repo instead of the boilerplate's.
+  const agentsMdPath = join(projectPath, 'AGENTS.md');
+  if (existsSync(agentsMdPath)) {
+    console.log('📝 Updating repository references in AGENTS.md...');
+    const agentsMd = readFileSync(agentsMdPath, 'utf8');
+    writeFileSync(
+      agentsMdPath,
+      agentsMd.replaceAll(TEMPLATE_REPO_SLUG, `${ghOrg}/${slug}`),
+    );
+  }
 
   // Update .env.example with the DatoCMS token (if provided) and editing URL
   const envExamplePath = join(projectPath, '.env.example');

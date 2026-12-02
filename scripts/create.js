@@ -133,7 +133,9 @@ async function createProject(rl, nameArg) {
 
     // 1. Scaffold (required — hard-fails the whole run on error)
     results.scaffold = await scaffold.step(projectPath, ctx);
-    if (fresh) ctx.persist({ readableName: await ctx.resolve('readableName') });
+    if (fresh) {
+      ctx.persist(await ctx.resolve(['readableName', 'ghOrg']));
+    }
 
     // 2. DatoCMS plugin configuration (optional, needs the CMA token)
     if (ctx.has('cmaToken')) {
