@@ -58,6 +58,7 @@ export interface VideoPlayerData {
             width: number;
             height: number;
             mp4Url?: string | null;
+            streamingUrl?: string | null; // PROTOTYPE (prototype/hls-video)
           };
         };
       };

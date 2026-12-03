@@ -64,11 +64,12 @@ function getPosterUrl(): string | undefined {
       muted
       loop
       playsinline
+      preload="none"
       poster={getPosterUrl()}
-    >
-      <source src={getVideoUrl()} type="video/mp4" />
-      Video is not supported
-    </video>
+      data-hls-src={video.streamingUrl}
+      data-hls-load="visible"
+      data-mp4-src={getVideoUrl()}
+    />
   )}
 </div>
 
@@ -91,6 +92,12 @@ function getPosterUrl(): string | undefined {
 <!--<script>
     import '@mux/mux-player';
   </script>-->
+
+<script>
+  // PROTOTYPE (prototype/hls-video): stream via HLS instead of MP4
+  import { initHlsVideos } from '../../client/hls-video.client';
+  initHlsVideos();
+</script>
 
 <style lang="scss">
   .video-asset {

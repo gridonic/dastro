@@ -64,6 +64,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "astro-embed": "^0.14.0",
     "chalk": "^6.0.1",
+    "hls.js": "^1.7.4",
     "jsonwebtoken": "^9.0.3",
     "lefthook": "^2.2.2",
     "lodash": "^4.18.1",

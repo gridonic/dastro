@@ -12,6 +12,8 @@ const { data, class: classNames } = Astro.props;
 
 <script>
   import { registerComponent, BaseComponent } from '../../client';
+  // PROTOTYPE (prototype/hls-video)
+  import { initHlsVideos } from '../../client/hls-video.client';
 
   const PLAY_BUTTON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="104" height="76" viewBox="0 0 104 76" fill="none" aria-hidden="true">
     <rect width="104" height="76" rx="16" fill="white" fill-opacity="0.01"/>
@@ -23,6 +25,7 @@ const { data, class: classNames } = Astro.props;
     '[data-video-player]',
     class VideoPlayer extends BaseComponent {
       init() {
+        initHlsVideos(this.$el);
         const $placeholder = this.$el.querySelector(
           '.placeholder',
         ) as HTMLElement;
@@ -69,6 +72,10 @@ const { data, class: classNames } = Astro.props;
         {...(data.video.loop ? { loop: true } : {})}
         {...(data.video.muted ? { muted: true } : {})}
         {...(data.video.autoplay ? { playsinline: true } : {})}
+        preload="none"
+        data-hls-src={data.video.videoAsset.video.streamingUrl}
+        data-hls-load={data.video.autoplay ? 'visible' : 'play'}
+        data-mp4-src={data.video.videoAsset.video.mp4Url}
         poster={
           data.posterImage
             ? `${data.posterImage.url}?&w=${data.video.videoAsset.video.width}&h=${data.video.videoAsset.video.height}&fit=crop`
@@ -77,8 +84,6 @@ const { data, class: classNames } = Astro.props;
               : undefined
         }
       >
-        <source src={data.video.videoAsset.video.mp4Url} type="video/mp4" />
-        Your browser does not support HTML5 video.
       </video>
 
       {!data.video.autoplay && (
