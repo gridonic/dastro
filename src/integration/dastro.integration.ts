@@ -7,6 +7,7 @@ import { graphqlIntegration } from 'dastro';
 import chalk from 'chalk';
 import type { ViteDevServer, Plugin } from 'vite';
 import { lstatSync } from 'fs';
+import { structuredTextWhitespaceVitePlugin } from './structured-text-whitespace.vite-plugin';
 
 interface Options {
   htmlStreamingEnabled?: boolean;
@@ -170,7 +171,10 @@ export default function dastroIntegration(options?: Options): AstroIntegration {
           },
 
           vite: {
-            plugins: [watchDastroInNodeModulesVitePlugin()],
+            plugins: [
+              watchDastroInNodeModulesVitePlugin(),
+              structuredTextWhitespaceVitePlugin(),
+            ],
             server: {
               https:
                 process.env.LOCAL_DEVELOPMENT_SSL_DISABLED !== 'true'

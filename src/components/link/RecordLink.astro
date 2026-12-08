@@ -36,6 +36,8 @@ const href =
   resolvedUrl !== null ? withUrlExtras(resolvedUrl, { query, hash }) : null;
 ---
 
+{/* No line breaks around <slot>: compressHTML would render them as spaces
+    inside the link (astro-boilerplate#36). */}
 {record?.__typename && (
   <a
     id={stripStega(id)}
@@ -47,7 +49,5 @@ const href =
     title={stripStega(linkTitle)}
     {...contentLinkAttrs({ boundary: true })}
     {...rest}
-  >
-    <slot>{record.title || 'Untitled'}</slot>
-  </a>
+  ><slot>{record.title || 'Untitled'}</slot></a>
 )}
