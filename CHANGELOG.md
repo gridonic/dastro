@@ -1,6 +1,14 @@
 ### [3.4.0](https://github.com/gridonic/dastro/compare/v3.3.1...v3.4.0)
 
 - add `i18n.preferLanguageFallbacks`: root resolution lets `languageFallbacks` win over an exact region match (`de-DE` → `de_CH`)
+- fix: structured text renders without stray whitespace around inline nodes on Astro 7 (`zum <a> SBB </a> .` → `zum <a>SBB</a>.`, `<p> </p>` → `<p></p>`), `RecordLink` no longer pads its content ([astro-boilerplate#36](https://github.com/gridonic/astro-boilerplate/issues/36)); verified on 3 sites, about 540 pages, no differences besides whitespace. Check CMS content for missing spaces, see `3.4.0.instruction.patch`
+- fix: re-enable client prerendering in local development
+- fix(netlify): daily backup is safe against concurrent runs: it never deletes today's backup, skips the fork when `backup-<today>` already exists and succeeds when a concurrent run created it first; it only deletes environments named exactly `backup-YYYY-MM-DD` (sandboxes like `pre-backup-test` are no longer touched)
+- fix(cli): `dastro upgrade` skips peer alignment when the project's range already fits (no more `astro: ^7.4.2 → ^7.0.0`)
+- `dastro create`: point the new project's `AGENTS.md` at its own repo, start its version at `0.0.0`, seed the 404 page as noindex and drop the obsolete init-project hint
+- add `scripts/find-glued-words.py` to find words glued together across inline tags in `compare-upgrade.sh` output
+- update Node to `v24.23.0` (`.node-version`)
+- add `AGENTS.md` with repo pointers
 
 ### [3.3.1](https://github.com/gridonic/dastro/compare/v3.3.0...v3.3.1)
 

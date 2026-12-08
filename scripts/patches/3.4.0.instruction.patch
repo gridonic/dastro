@@ -1,6 +1,85 @@
 # Dastro 3.4 — manual patch
 
-## `i18n.preferLanguageFallbacks` (only projects with `languageFallbacks`)
+## 1. Node 24.23.0
+
+Dastro now runs on Node `v24.23.0`. Set the project's `.node-version` to it:
+
+```sh
+echo v24.23.0 > .node-version
+```
+
+Switch the local Node to it (e.g. `fnm use` / `nvm use`) before `npm install`.
+If the project pins Node anywhere else (`netlify.toml` `NODE_VERSION`, CI
+workflows, `Dockerfile`, `engines` in `package.json`), update it there too:
+
+```sh
+grep -rn "NODE_VERSION\|node-version\|\"node\":\|FROM node" --exclude-dir=node_modules .
+```
+
+## 2. Structured text without stray whitespace (Astro 7)
+
+On Astro 7, rich text (structured text) got spaces around inline nodes. Dastro
+now removes them:
+
+- `zum <a> SBB </a> .` → `zum <a>SBB</a>.`
+- `<p> </p>` → `<p></p>`
+- `RecordLink` no longer pads its content.
+
+Projects that were never deployed on Astro 7 (still on dastro 2.x before this
+upgrade) see no change against their production output. Check the rest anyway
+if the project ran on dastro 3.x at any point.
+
+### 2a. Missing spaces in CMS content
+
+The padding hid places where the CMS text lacks the space before or after a
+mark or link. These now render glued together, e.g.
+`<mark>Airtable database</mark>which`.
+
+Compare the upgrade branch with `main` (the `dastro-verify` skill does this):
+
+```sh
+node_modules/dastro/scripts/compare-upgrade.sh --base-ref main . [port]
+```
+
+Then list the words that were separate on `main` and are glued together across
+an inline tag after the upgrade:
+
+```sh
+python3 -I node_modules/dastro/scripts/find-glued-words.py /tmp/dastro-compare/<project>/out
+```
+
+`m<sup>2</sup>`-style superscripts are expected, not a bug.
+
+Fix each case in DatoCMS: add the missing space to the adjacent text span.
+Do not work around it in code. List the affected pages for the editors if
+you cannot edit the content yourself.
+
+### 2b. CSS that relied on the padding
+
+Empty paragraphs match `:empty` again (as on Astro ≤6), so rich-text spacing
+can change:
+
+```sh
+grep -rn ":empty" src
+```
+
+Also check styles tuned for the spaces inside links, e.g. underlines.
+
+### 2c. Remove project workarounds
+
+Whitespace hacks around structured text are now redundant and may fix twice.
+Look for and remove:
+
+- custom node overrides that trim or re-insert whitespace in structured text
+  (e.g. a `structured-text-whitespace.ts` helper)
+- `compressHTML` overrides or comments about it in `astro.config.*` added for
+  this problem
+
+```sh
+grep -rln "compressHTML\|whitespace" src astro.config.*
+```
+
+## 3. `i18n.preferLanguageFallbacks` (only projects with `languageFallbacks`)
 
 Root resolution has a new opt-in option: with `preferLanguageFallbacks: true`,
 a language with a `languageFallbacks` entry always resolves to it, even when
