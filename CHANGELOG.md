@@ -1,3 +1,10 @@
+### [3.4.1](https://github.com/gridonic/dastro/compare/v3.4.0...v3.4.1)
+
+- fix(netlify): deployed function no longer crashes on start after an `astro` bump (`@astrojs/internal-helpers` does not provide `matchOrigin`): require `@astrojs/netlify@^8.2.14`, `@astrojs/node@^11.1.15` and `astro@^7.4.14`, see `3.4.1.instruction.patch`
+- `astro build` fails when astro and an adapter resolve different versions of a shared `@astrojs/*` package (warning in dev), with the `npm update` command that fixes it
+- fix: `RecordLink` in structured text applies `target`, `rel` and `title` from the CMS link meta; explicit props still win ([astro-boilerplate#37](https://github.com/gridonic/astro-boilerplate/issues/37))
+- update `@astrojs/compiler-rs` to `^0.5.3` (astro 7.4.14 requires it)
+
 ### [3.4.0](https://github.com/gridonic/dastro/compare/v3.3.1...v3.4.0)
 
 - add `i18n.preferLanguageFallbacks`: root resolution lets `languageFallbacks` win over an exact region match (`de-DE` → `de_CH`)
