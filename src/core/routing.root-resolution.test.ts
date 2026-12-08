@@ -206,6 +206,65 @@ describe('root resolution', () => {
     });
   });
 
+  describe('preferLanguageFallbacks', () => {
+    const i18n = { ...regionSite, preferLanguageFallbacks: true };
+
+    test('a fallback wins over an exact match of its language', async () => {
+      expect(await rootTarget({ i18n, acceptLanguage: 'de-DE' })).toBe(
+        '/de-ch/',
+      );
+      expect(
+        await rootTarget({ i18n, acceptLanguage: 'de-DE,de;q=0.9,en;q=0.8' }),
+      ).toBe('/de-ch/');
+      expect(
+        await rootTarget({ i18n, acceptLanguage: 'fr-FR, fr;q=0.9' }),
+      ).toBe('/fr-ch/');
+      expect(await rootTarget({ i18n, acceptLanguage: 'DE-de' })).toBe(
+        '/de-ch/',
+      );
+    });
+
+    test('languages without a fallback keep the exact pass', async () => {
+      expect(
+        await rootTarget({
+          i18n: { ...i18n, languageFallbacks: { de: 'de_CH' } },
+          acceptLanguage: 'fr-FR',
+        }),
+      ).toBe('/fr-fr/');
+      expect(await rootTarget({ i18n, acceptLanguage: 'it-CH' })).toBe(
+        '/it-ch/',
+      );
+    });
+
+    test('the preferred language still decides', async () => {
+      expect(
+        await rootTarget({ i18n, acceptLanguage: 'en-US,fr-FR;q=0.8' }),
+      ).toBe('/en/');
+      expect(
+        await rootTarget({ i18n, acceptLanguage: 'it-CH;q=0.5,fr-FR;q=0.8' }),
+      ).toBe('/fr-ch/');
+    });
+
+    test('a fallback to a locale the site does not have keeps the exact pass', async () => {
+      expect(
+        await rootTarget({
+          i18n: { ...i18n, languageFallbacks: { de: 'de_AT' } },
+          acceptLanguage: 'de-DE',
+        }),
+      ).toBe('/de-de/');
+    });
+
+    test('the locale cookie still wins', async () => {
+      expect(
+        await rootTarget({
+          i18n,
+          cookies: { locale: 'de_DE' },
+          acceptLanguage: 'de-CH',
+        }),
+      ).toBe('/de-de/');
+    });
+  });
+
   describe('configured order', () => {
     test('a language without a fallback resolves to its first locale', async () => {
       expect(await rootTarget({ acceptLanguage: 'it' })).toBe('/it-ch/');
@@ -292,9 +351,9 @@ describe('root resolution', () => {
       expect(
         await rootTarget({ acceptLanguage: 'de-AT,de;q=0.9,fr-FR;q=0.8' }),
       ).toBe('/de-ch/');
-      expect(await rootTarget({ acceptLanguage: 'ja,fr-FR;q=0.8,de;q=0.5' })).toBe(
-        '/fr-fr/',
-      );
+      expect(
+        await rootTarget({ acceptLanguage: 'ja,fr-FR;q=0.8,de;q=0.5' }),
+      ).toBe('/fr-fr/');
     });
   });
 

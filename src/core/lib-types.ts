@@ -52,6 +52,12 @@ export interface DastroConfig<T extends DastroTypes> {
      */
     languageFallbacks?: Partial<Record<string, T['SiteLocale']>>;
     /**
+     * Root resolution only: a language with a `languageFallbacks` entry always resolves to it, even when
+     * `Accept-Language` names another locale of the language exactly (`de-DE` → `de_CH`, not `de_DE`).
+     * For sites whose visitors often keep a foreign region in their browser. Default: `false`.
+     */
+    preferLanguageFallbacks?: boolean;
+    /**
      * Root resolution only: name of a cookie holding a site locale (`de_CH`). A valid value wins over
      * `Accept-Language`. Dastro only reads it; write it with `setLocaleCookie` from `dastro/client`.
      */
