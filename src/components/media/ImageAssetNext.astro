@@ -1,0 +1,171 @@
+---
+// One <picture> per asset. Art direction = `variants` → <source media>; the browser picks.
+// Consumer guide: consumer-docs/media-next.md
+import type { HTMLAttributes } from 'astro/types';
+import type { ClassValue } from '../component.types';
+import {
+  buildSrcSet,
+  objectPosition,
+  resolveSizes,
+  usableVariants,
+  warnDev,
+  type MediaAssetNextData,
+  type MediaVariant,
+} from './media-next';
+
+interface OwnProps {
+  /** Default (fallback) asset, used when no variant `media` matches. `null` renders nothing. */
+  data: MediaAssetNextData | null | undefined;
+  /** Per-breakpoint assets/crops, first matching `media` wins. */
+  variants?: MediaVariant[];
+  /** `sizes` of the default asset (and of variants without their own). Lazy images get `auto, ` prepended. */
+  sizes?: string;
+  /** Above-the-fold image: eager + fetchpriority=high, no `sizes="auto"`. */
+  priority?: boolean;
+  /** Overrides the CMS alt text. Use `""` for decorative images. */
+  alt?: string;
+  /** Fill the parent box (height 100%, object-fit: cover). The focal point of `data` becomes object-position unless a rendition is imgix-cropped. */
+  cover?: boolean;
+  /** Blur-up (`base64`) or `bgColor` background until the image has loaded. */
+  usePlaceholder?: boolean;
+  class?: ClassValue;
+}
+
+type Props = OwnProps &
+  Omit<HTMLAttributes<'picture'>, keyof OwnProps | 'class:list'>;
+
+const COMPONENT = 'ImageAssetNext';
+
+const {
+  data,
+  variants,
+  sizes,
+  priority = false,
+  alt,
+  cover = false,
+  usePlaceholder = true,
+  class: classNames,
+  ...attrs
+} = Astro.props;
+
+const image = data?.responsiveImage;
+
+if (data && !image) {
+  warnDev(
+    COMPONENT,
+    data.video
+      ? '`data` is a video. Use <MediaAssetNext> or <VideoAssetNext>.'
+      : '`data` has no `responsiveImage`. Query it with `...MediaNext` plus `responsiveImage(imgixParams: …)`.',
+  );
+}
+
+const sources = usableVariants(COMPONENT, variants).flatMap((variant) => {
+  const variantImage = variant.data?.responsiveImage;
+  if (!variantImage) {
+    warnDev(
+      COMPONENT,
+      `variant "${variant.media}" has no \`responsiveImage\` and is ignored.`,
+    );
+    return [];
+  }
+  return [
+    {
+      media: variant.media,
+      src: variantImage.src,
+      srcset: buildSrcSet(variantImage),
+      sizes: resolveSizes(COMPONENT, variant.sizes ?? sizes, priority),
+      width: variantImage.width,
+      height: variantImage.height,
+    },
+  ];
+});
+
+const placeholder =
+  usePlaceholder && image?.base64
+    ? `background: url("${image.base64}") 50% 50% / cover no-repeat`
+    : usePlaceholder && image?.bgColor
+      ? `background-color: ${image.bgColor}`
+      : undefined;
+// Focal point only on uncropped renditions: imgix already crops around it (see isCropped).
+const position = cover
+  ? objectPosition(data?.focalPoint, [
+      image?.src,
+      ...sources.map((source) => source.src),
+    ])
+  : undefined;
+const imgStyle = [placeholder, position && `object-position: ${position}`]
+  .filter(Boolean)
+  .join('; ');
+---
+
+{image && (
+  <picture
+    class="image-asset-next"
+    class:list={[{ '-cover': cover }, classNames]}
+    data-media-asset-next
+    {...attrs}
+  >
+    {sources.map((source) => (
+      <source
+        media={source.media}
+        srcset={source.srcset}
+        sizes={source.sizes}
+        width={source.width}
+        height={source.height}
+      />
+    ))}
+    <img
+      src={image.src}
+      srcset={buildSrcSet(image)}
+      sizes={resolveSizes(COMPONENT, sizes ?? image.sizes, priority)}
+      width={image.width}
+      height={image.height}
+      alt={alt ?? image.alt ?? ''}
+      title={image.title ?? undefined}
+      loading={priority ? 'eager' : 'lazy'}
+      fetchpriority={priority ? 'high' : undefined}
+      style={imgStyle || undefined}
+    />
+  </picture>
+)}
+
+<script>
+  // Drop the placeholder background once loaded (transparent images would show it).
+  function clearPlaceholders() {
+    document
+      .querySelectorAll<HTMLImageElement>(
+        'picture[data-media-asset-next] > img',
+      )
+      .forEach((img) => {
+        const clear = () => {
+          img.style.background = '';
+        };
+        if (img.complete) clear();
+        else img.addEventListener('load', clear, { once: true });
+      });
+  }
+  document.addEventListener('astro:page-load', clearPlaceholders);
+  clearPlaceholders();
+</script>
+
+<style lang="scss">
+  .image-asset-next {
+    display: block;
+
+    > img {
+      display: block;
+      width: 100%;
+      max-width: none;
+      height: auto; // aspect ratio comes from the width/height of the active <source>/<img>
+    }
+
+    &.-cover {
+      height: 100%;
+
+      > img {
+        height: 100%;
+        object-fit: cover;
+      }
+    }
+  }
+</style>

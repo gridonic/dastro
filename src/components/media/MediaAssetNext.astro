@@ -1,0 +1,81 @@
+---
+// Image or video from a DatoCMS upload field, as ONE element (<picture> or <video>).
+// Any video in `data` or `variants` → <VideoAssetNext>, otherwise <ImageAssetNext>.
+// Consumer guide: consumer-docs/media-next.md
+import type { HTMLAttributes } from 'astro/types';
+import type { ClassValue } from '../component.types';
+import ImageAssetNext from './ImageAssetNext.astro';
+import VideoAssetNext from './VideoAssetNext.astro';
+import type {
+  MediaAssetNextData,
+  MediaVariant,
+  VideoResolution,
+} from './media-next';
+
+interface OwnProps {
+  /** Default (fallback) asset, used when no variant `media` matches. `null` renders nothing. */
+  data: MediaAssetNextData | null | undefined;
+  /** Per-breakpoint assets/crops, first matching `media` wins. */
+  variants?: MediaVariant[];
+  /** Image: `sizes` of the default asset (and of variants without their own). */
+  sizes?: string;
+  /** Image: above the fold → eager + fetchpriority=high. No effect on videos. */
+  priority?: boolean;
+  /** Overrides the CMS alt text (images) / sets aria-label (videos). */
+  alt?: string;
+  /** Fill the parent box (height 100%, object-fit: cover). Focal point only on uncropped renditions. */
+  cover?: boolean;
+  /** Video: MP4 rendition. */
+  videoResolution?: VideoResolution;
+  /** Video: max width of the poster frame. Variants can override it. */
+  posterMaxWidth?: number;
+  /** Video: CSS aspect-ratio of the element. Variants can override it. Images take theirs from the queried crop. */
+  aspectRatio?: number;
+  class?: ClassValue;
+}
+
+/** Other global attributes (aria-*, data-*, e.g. `{...contentLinkAttrs(...)}`) go onto the element. */
+type Props = OwnProps &
+  Omit<HTMLAttributes<'picture'>, keyof OwnProps | 'class:list'>;
+
+const {
+  data,
+  variants,
+  sizes,
+  priority,
+  alt,
+  cover,
+  videoResolution,
+  posterMaxWidth,
+  aspectRatio,
+  ...attrs
+} = Astro.props;
+
+const hasVideo = [
+  data,
+  ...(variants ?? []).map((variant) => variant.data),
+].some((asset) => asset?.video);
+---
+
+{hasVideo ? (
+  <VideoAssetNext
+    data={data}
+    variants={variants}
+    alt={alt}
+    cover={cover}
+    videoResolution={videoResolution}
+    posterMaxWidth={posterMaxWidth}
+    aspectRatio={aspectRatio}
+    {...attrs}
+  />
+) : (
+  <ImageAssetNext
+    data={data}
+    variants={variants}
+    sizes={sizes}
+    priority={priority}
+    alt={alt}
+    cover={cover}
+    {...attrs}
+  />
+)}

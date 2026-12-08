@@ -1,0 +1,213 @@
+---
+// One <video> per asset. Art direction = `variants` → <source media>; the browser picks at load.
+// An image as `data` (with video variants) becomes the poster and the "no video" fallback.
+// Consumer guide: consumer-docs/media-next.md
+import type { HTMLAttributes } from 'astro/types';
+import type { ClassValue } from '../component.types';
+import {
+  nextScopeId,
+  objectPosition,
+  scopedCss,
+  usableVariants,
+  videoPosterUrl,
+  videoUrl,
+  warnDev,
+  type MediaAssetNextData,
+  type MediaVariant,
+  type VideoResolution,
+} from './media-next';
+
+interface OwnProps {
+  /**
+   * Default (fallback) asset, used when no variant `media` matches.
+   * A video, or an image: then the image is the poster and no video loads outside the variants.
+   */
+  data: MediaAssetNextData | null | undefined;
+  /** Per-breakpoint videos, first matching `media` wins (file chosen once, at load; aspect ratio and poster follow CSS). */
+  variants?: MediaVariant[];
+  /** MP4 rendition for `data` and variants without their own. */
+  videoResolution?: VideoResolution;
+  /** Max width of the Mux poster frame, for `data` and variants without their own. */
+  posterMaxWidth?: number;
+  /** CSS aspect-ratio of the element, e.g. `16 / 9`, for `data` and variants without their own. Default: the asset's own ratio. */
+  aspectRatio?: number;
+  /** Fill the parent box (height 100%, object-fit: cover). The focal point applies to video `data` only. */
+  cover?: boolean;
+  /** Accessible name; defaults to the image alt when `data` is an image. Omit for decorative videos. */
+  alt?: string;
+  autoplay?: boolean;
+  muted?: boolean;
+  loop?: boolean;
+  controls?: boolean;
+  class?: ClassValue;
+}
+
+type Props = OwnProps &
+  Omit<HTMLAttributes<'video'>, keyof OwnProps | 'class:list'>;
+
+const COMPONENT = 'VideoAssetNext';
+
+const {
+  data,
+  variants,
+  videoResolution = 'high',
+  posterMaxWidth = 1500,
+  aspectRatio,
+  cover = false,
+  alt,
+  autoplay = true,
+  muted = true,
+  loop = true,
+  controls = false,
+  class: classNames,
+  ...attrs
+} = Astro.props;
+
+const video = data?.video;
+const fallbackImage = video ? undefined : data?.responsiveImage;
+
+if (data && !video && !fallbackImage) {
+  warnDev(COMPONENT, '`data` has neither `video` nor `responsiveImage`.');
+}
+
+const variantSources = usableVariants(COMPONENT, variants).flatMap(
+  (variant) => {
+    const variantVideo = variant.data?.video;
+    if (!variantVideo) {
+      warnDev(
+        COMPONENT,
+        `variant "${variant.media}" is not a video and is ignored. Images can only be the fallback \`data\`; ` +
+          'for "video on desktop, image on mobile" pass the image as `data` and the video as a variant.',
+      );
+      return [];
+    }
+    const src = videoUrl(
+      variantVideo,
+      variant.videoResolution ?? videoResolution,
+    );
+    return src
+      ? [
+          {
+            media: variant.media,
+            src,
+            aspectRatio: variant.aspectRatio ?? aspectRatio,
+            poster: videoPosterUrl(
+              variantVideo,
+              variant.posterMaxWidth ?? posterMaxWidth,
+            ),
+          },
+        ]
+      : [];
+  },
+);
+
+if (fallbackImage && variantSources.length === 0) {
+  warnDev(
+    COMPONENT,
+    'no video to render. For images use <ImageAssetNext> or <MediaAssetNext>.',
+  );
+}
+
+const fallbackSrc = video ? videoUrl(video, videoResolution) : undefined;
+
+// Variants pointing at the same file as the fallback add nothing.
+const sources = [
+  ...variantSources.filter((source) => source.src !== fallbackSrc),
+  ...(fallbackSrc ? [{ media: undefined, src: fallbackSrc }] : []),
+];
+
+const sizeSource = video ?? fallbackImage;
+const poster = video
+  ? videoPosterUrl(video, posterMaxWidth)
+  : fallbackImage?.src;
+const label = alt ?? fallbackImage?.alt ?? undefined;
+// Focal point of a video upload only. An image fallback's focal point would also move the variant video.
+const position = cover && video ? objectPosition(data?.focalPoint) : undefined;
+
+// Per-variant aspect ratio / poster: `poster` is one URL and `<source>` has no aspect ratio, so they
+// become scoped CSS (posters as background-image: only the matching one downloads).
+const posterPerVariant = variantSources.some(
+  (source) => source.poster && source.poster !== poster,
+);
+const ratioCss = (ratio?: number) => (ratio ? [`aspect-ratio: ${ratio}`] : []);
+const posterCss = (url?: string) =>
+  posterPerVariant && url
+    ? [
+        `background-image: url("${url.replace(/["\\<>]/g, encodeURIComponent)}")`,
+      ]
+    : [];
+const scopeId =
+  posterPerVariant ||
+  variantSources.some((source) => source.aspectRatio !== aspectRatio)
+    ? nextScopeId()
+    : undefined;
+const css = scopeId
+  ? scopedCss(`video[data-media-asset-next="${scopeId}"]`, [
+      ...variantSources.map((source) => ({
+        media: source.media,
+        declarations: [
+          ...ratioCss(source.aspectRatio),
+          ...posterCss(source.poster),
+        ],
+      })),
+      {
+        declarations: [
+          ...ratioCss(aspectRatio),
+          ...(posterPerVariant
+            ? [
+                `background-position: ${position ?? 'center'}`,
+                'background-size: cover',
+                'background-repeat: no-repeat',
+              ]
+            : []),
+          ...posterCss(poster),
+        ],
+      },
+    ])
+  : undefined;
+
+const style = [
+  !scopeId && aspectRatio && `aspect-ratio: ${aspectRatio}`,
+  position && `object-position: ${position}`,
+]
+  .filter(Boolean)
+  .join('; ');
+---
+
+{sources.length > 0 && (
+  <video
+    class="video-asset-next"
+    class:list={[{ '-cover': cover }, classNames]}
+    width={sizeSource?.width}
+    height={sizeSource?.height}
+    poster={posterPerVariant ? undefined : poster}
+    autoplay={autoplay}
+    muted={muted}
+    loop={loop}
+    controls={controls}
+    playsinline
+    aria-label={label || undefined}
+    style={style || undefined}
+    data-media-asset-next={scopeId ?? ''}
+    {...attrs}
+  >
+    {sources.map((source) => (
+      <source media={source.media} src={source.src} type="video/mp4" />
+    ))}
+    {/* Inside <video> so the component still adds no sibling element. */}
+    {css && <style is:inline set:html={css} />}
+  </video>
+)}
+
+<style lang="scss">
+  .video-asset-next {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: cover;
+
+    &.-cover {
+      height: 100%;
+    }
+  }
+</style>

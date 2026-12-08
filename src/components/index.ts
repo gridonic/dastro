@@ -14,6 +14,16 @@ import MediaAsset from './media/MediaAsset.astro';
 import ImageAsset from './media/ImageAsset.astro';
 import VideoAsset from './media/VideoAsset.astro';
 import VideoPlayer from './media/VideoPlayer.astro';
+import MediaAssetNext from './media/MediaAssetNext.astro';
+import ImageAssetNext from './media/ImageAssetNext.astro';
+import VideoAssetNext from './media/VideoAssetNext.astro';
+export type {
+  MediaAssetNextData,
+  MediaVariant,
+  ResponsiveImageNext,
+  VideoNext,
+  VideoResolution,
+} from './media/media-next';
 
 import Modules from './module/Modules.astro';
 import HeaderModule from './module/HeaderModule.astro';
@@ -34,6 +44,9 @@ export {
   ImageAsset,
   VideoAsset,
   VideoPlayer,
+  MediaAssetNext,
+  ImageAssetNext,
+  VideoAssetNext,
   HeaderModule,
   ContentLinkUrl,
   ContentLinkSource,

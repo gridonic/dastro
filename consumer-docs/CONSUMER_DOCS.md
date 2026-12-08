@@ -22,3 +22,4 @@ Not synced; read from the installed package (`node_modules/dastro/consumer-docs/
 | Doc | Topic |
 |-----|-------|
 | `i18n.md` | `i18n` config options (`localePrefix`, `languageFallbacks`, `localeCookie`, `xDefaultLocale`), locale helpers, root resolution, `setLocaleCookie`, hreflang and noindex per locale |
+| `media-next.md` | Trial `MediaAssetNext` / `ImageAssetNext` / `VideoAssetNext`: one element per asset, art direction via `variants`, `MediaNext.gql` fragment, recipes, `sizes` guidance |
