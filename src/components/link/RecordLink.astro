@@ -14,6 +14,10 @@ export interface Props<T extends DastroTypes = DastroTypes> {
   class?: ClassValue;
   query?: QueryParamsInput;
   hash?: string;
+  // Passed by StructuredText's ItemLink: the DAST node (ignored) and the link
+  // meta set in the CMS. Explicit props win over the meta.
+  node?: unknown;
+  attrs?: { target?: string; rel?: string; title?: string };
 
   [key: string]: unknown;
 }
@@ -21,11 +25,13 @@ export interface Props<T extends DastroTypes = DastroTypes> {
 const {
   record,
   id,
-  target = '_self',
+  target,
   class: classNames,
-  linkTitle = '',
+  linkTitle,
   query,
   hash,
+  node: _node,
+  attrs = {},
   ...rest
 } = Astro.props;
 
@@ -45,8 +51,9 @@ const href =
     class:list={stripStega(classNames)}
     data-astro-prefetch
     href={href}
-    target={stripStega(target)}
-    title={stripStega(linkTitle)}
+    target={stripStega(target ?? attrs.target ?? '_self')}
+    title={stripStega(linkTitle || attrs.title || '')}
+    rel={attrs.rel ? stripStega(attrs.rel) : undefined}
     {...contentLinkAttrs({ boundary: true })}
     {...rest}
   ><slot>{record.title || 'Untitled'}</slot></a>

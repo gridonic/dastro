@@ -90,3 +90,56 @@ test('record link to a target without a slug in the current locale has no href',
   expect(result).not.toContain('href');
   expect(result).not.toContain('german-only-de');
 });
+
+// Inside StructuredText, ItemLink passes `node` and the link's CMS meta as `attrs`.
+const itemLinkNode = {
+  type: 'itemLink',
+  item: '123',
+  meta: [{ id: 'target', value: '_blank' }],
+  children: [],
+};
+
+test('record link applies target, rel and title from the CMS link meta', async () => {
+  const { renderToString } = await dastroContainerTest();
+
+  const result = await renderToString(RecordLink, {
+    props: {
+      record: buildTestPageRecord('home'),
+      node: itemLinkNode,
+      attrs: { target: '_blank', rel: 'nofollow', title: 'Home page' },
+    },
+  });
+
+  expect(result).toContain('target="_blank"');
+  expect(result).toContain('rel="nofollow"');
+  expect(result).toContain('title="Home page"');
+  expect(result).not.toContain('node=');
+  expect(result).not.toContain('attrs=');
+});
+
+test('record link props win over the CMS link meta', async () => {
+  const { renderToString } = await dastroContainerTest();
+
+  const result = await renderToString(RecordLink, {
+    props: {
+      record: buildTestPageRecord('home'),
+      target: '_top',
+      linkTitle: 'From props',
+      attrs: { target: '_blank', title: 'From CMS' },
+    },
+  });
+
+  expect(result).toContain('target="_top"');
+  expect(result).toContain('title="From props"');
+});
+
+test('record link without CMS link meta opens in the same tab', async () => {
+  const { renderToString } = await dastroContainerTest();
+
+  const result = await renderToString(RecordLink, {
+    props: { record: buildTestPageRecord('home') },
+  });
+
+  expect(result).toContain('target="_self"');
+  expect(result).not.toContain('rel=');
+});
