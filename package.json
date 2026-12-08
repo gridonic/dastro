@@ -43,14 +43,14 @@
   "license": "ISC",
   "description": "",
   "peerDependencies": {
-    "astro": "^7.0.0"
+    "astro": "^7.4.14"
   },
   "dependencies": {
     "@astrojs/alpinejs": "^1.0.0",
     "@astrojs/check": "^0.9.12",
-    "@astrojs/compiler-rs": "^0.5.2",
-    "@astrojs/netlify": "^8.2.10",
-    "@astrojs/node": "^11.1.9",
+    "@astrojs/compiler-rs": "^0.5.3",
+    "@astrojs/netlify": "^8.2.14",
+    "@astrojs/node": "^11.1.15",
     "@datocms/astro": "^0.6.16",
     "@datocms/cda-client": "^0.3.2",
     "@datocms/cma-client": "^6.8.0",

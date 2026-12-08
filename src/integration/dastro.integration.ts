@@ -7,6 +7,8 @@ import { graphqlIntegration } from 'dastro';
 import chalk from 'chalk';
 import type { ViteDevServer, Plugin } from 'vite';
 import { lstatSync } from 'fs';
+import { fileURLToPath } from 'url';
+import { findAstroPackageSkew, formatPackageSkew } from './astro-package-skew';
 import { structuredTextWhitespaceVitePlugin } from './structured-text-whitespace.vite-plugin';
 
 interface Options {
@@ -58,6 +60,17 @@ export default function dastroIntegration(options?: Options): AstroIntegration {
               "   Run 'dastro unlink' to switch back to the published version",
             ),
           );
+        }
+
+        const skews = findAstroPackageSkew(
+          process.cwd(),
+          ['@astrojs/netlify', '@astrojs/node'],
+          fileURLToPath(new URL('../..', import.meta.url)),
+        );
+        if (skews.length > 0) {
+          const message = formatPackageSkew(skews);
+          if (command === 'build') throw new Error(message);
+          logger.warn(chalk.yellow(message));
         }
 
         updateConfig({

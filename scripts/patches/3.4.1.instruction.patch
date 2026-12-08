@@ -1,0 +1,27 @@
+# Dastro 3.4.1 — manual patch
+
+## 1. Netlify function crash after bumping astro
+
+Bumping `astro` alone (e.g. with `npm-check-updates`) could leave dastro's
+older `@astrojs/netlify` / `@astrojs/node` in the lockfile. They pinned an
+older `@astrojs/internal-helpers`, npm hoisted it, and the deployed function
+crashed on start (`does not provide an export named 'matchOrigin'`), while
+local builds passed.
+
+Dastro now requires `astro@^7.4.14`, `@astrojs/netlify@^8.2.14` and
+`@astrojs/node@^11.1.15`, and `astro build` fails when astro and an adapter
+resolve different versions of a shared `@astrojs/*` package.
+
+Check the tree has a single version:
+
+```sh
+npm ls @astrojs/internal-helpers
+```
+
+If it lists more than one, or the build reports the mismatch:
+
+```sh
+npm update @astrojs/netlify @astrojs/node
+```
+
+After any later `astro` bump, run the same `npm update` before deploying.
