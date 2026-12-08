@@ -136,7 +136,8 @@ export async function renderPage<T extends DastroTypes>(
 ) {
   const { routingStrategy, locales, defaultLocale, localePrefix } =
     i18n(dastroConfig);
-  const { languageFallbacks, localeCookie } = dastroConfig.i18n;
+  const { languageFallbacks, preferLanguageFallbacks, localeCookie } =
+    dastroConfig.i18n;
   const { resolveRecordUrl, pageRecordForUrl, lowerCaseLocalePrefixPath } =
     routing(dastroConfig);
   const { setCachingHeaders, preventCaching } = caching(dastroConfig);
@@ -174,6 +175,7 @@ export async function renderPage<T extends DastroTypes>(
           locales,
           defaultLocale,
           languageFallbacks,
+          preferLanguageFallbacks,
           cookieLocale: localeCookie
             ? context.cookies.get(localeCookie)?.value
             : undefined,

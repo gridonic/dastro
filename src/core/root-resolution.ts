@@ -6,6 +6,8 @@ interface RootResolutionInput<Locale extends string> {
   defaultLocale: Locale;
   /** Language (`de`) → locale for visitors without an exact match */
   languageFallbacks?: Partial<Record<string, Locale>>;
+  /** `languageFallbacks` win over an exact match of the region (`de-DE` → `de_CH`) */
+  preferLanguageFallbacks?: boolean;
   /** Value of the locale cookie, if one is configured and sent */
   cookieLocale?: string | null;
   /** Raw `Accept-Language` request header */
@@ -42,7 +44,8 @@ function preferredLanguageTags(acceptLanguage: string): string[] {
  * 1. the locale cookie, if its value is a site locale
  * 2. the visitor's most preferred language the site has a locale of decides the language; within it:
  *    1. exact pass: a tag of that language that equals a locale (`fr-FR` → `fr_FR`)
- *    2. fallback pass: `languageFallbacks` of that language
+ *    2. fallback pass: `languageFallbacks` of that language (before the exact pass with
+ *       `preferLanguageFallbacks`)
  *    3. the first locale of that language in configured order
  * 3. the default locale
  */
@@ -68,6 +71,14 @@ export function resolveRootLocale<Locale extends string>(
   const localesOfLanguage = locales.filter(
     (l) => lowerCaseLanguageOf(l) === language,
   );
+  const fallbackLocale = localesOfLanguage.find(
+    (locale) => locale === languageFallbacks[language],
+  );
+
+  if (fallbackLocale && input.preferLanguageFallbacks) {
+    return fallbackLocale;
+  }
+
   const tagsOfLanguage = tags.filter((tag) => languageOf(tag) === language);
 
   for (const tag of tagsOfLanguage) {
@@ -80,10 +91,5 @@ export function resolveRootLocale<Locale extends string>(
     }
   }
 
-  const fallback = languageFallbacks[language];
-
-  return (
-    localesOfLanguage.find((locale) => locale === fallback) ??
-    localesOfLanguage[0]
-  );
+  return fallbackLocale ?? localesOfLanguage[0];
 }

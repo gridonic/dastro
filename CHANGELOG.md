@@ -1,3 +1,7 @@
+### [3.4.0](https://github.com/gridonic/dastro/compare/v3.3.1...v3.4.0)
+
+- add `i18n.preferLanguageFallbacks`: root resolution lets `languageFallbacks` win over an exact region match (`de-DE` → `de_CH`)
+
 ### [3.3.1](https://github.com/gridonic/dastro/compare/v3.3.0...v3.3.1)
 
 - add `--base-ref` to `scripts/compare-upgrade.sh` to compare two refs of a project (e.g. an upgrade branch against `main`), see `RELEASING.md`

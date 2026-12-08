@@ -1,0 +1,22 @@
+# Dastro 3.4 — manual patch
+
+## `i18n.preferLanguageFallbacks` (only projects with `languageFallbacks`)
+
+Root resolution has a new opt-in option: with `preferLanguageFallbacks: true`,
+a language with a `languageFallbacks` entry always resolves to it, even when
+`Accept-Language` names another locale of that language exactly (`de-DE` →
+`de_CH`, not `de_DE`). Languages without an entry and the locale cookie work
+as before.
+
+Without the option nothing changes. No action needed, unless the project works
+around the exact match itself, e.g. by rewriting the `Accept-Language` header
+in `src/middleware.ts` before dastro reads it:
+
+```sh
+grep -rn "Accept-Language" src
+```
+
+If so, set `preferLanguageFallbacks: true` in the `i18n` config and remove the
+workaround (helper, its tests and the middleware block).
+
+See `node_modules/dastro/consumer-docs/i18n.md`, section "Root resolution".
