@@ -18,6 +18,17 @@ test('record link renders additional attributes', async () => {
   expect(result).toContain('data-additional-attribute="test-value"');
 });
 
+test('record link renders its content without padding whitespace', async () => {
+  const { renderToString } = await dastroContainerTest();
+
+  const result = await renderToString(RecordLink, {
+    props: { record: buildTestPageRecord('home') },
+  });
+
+  expect(result).toMatch(/>Title: home<\/a>/);
+  expect(result).not.toMatch(/>\s+Title|home\s+<\/a>/);
+});
+
 test('record link appends query params to href', async () => {
   const { renderToString } = await dastroContainerTest();
 
