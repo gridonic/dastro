@@ -1,6 +1,9 @@
 import type { Handler } from '@netlify/functions';
 import { buildClient } from '@datocms/cma-client-node';
 
+const BACKUP_ID_PATTERN = /^backup-(\d{4}-\d{2}-\d{2})$/;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 export const dailyBackupHandler: Handler = async () => {
   const datoCmsCmaToken = process.env.DATO_CMS_CMA_TOKEN;
   const keepAtLeastDays = process.env.NETLIFY_BACKUP_KEEP_AT_LEAST_DAYS
@@ -15,19 +18,17 @@ export const dailyBackupHandler: Handler = async () => {
     };
   }
 
-  if (keepAtLeastDays <= 0) {
+  if (!(keepAtLeastDays > 0)) {
     console.log(
-      'NETLIFY_BACKUP_KEEP_AT_LEAST_DAYS is set to 0, skipping backup',
+      'NETLIFY_BACKUP_KEEP_AT_LEAST_DAYS is not set above 0, skipping backup',
     );
     return {
       statusCode: 200,
-      body: 'NETLIFY_BACKUP_KEEP_AT_LEAST_DAYS is set to 0, skipping backup',
+      body: 'NETLIFY_BACKUP_KEEP_AT_LEAST_DAYS is not set above 0, skipping backup',
     };
   }
 
-  const client = buildClient({
-    apiToken: process.env.DATO_CMS_CMA_TOKEN as string,
-  });
+  const client = buildClient({ apiToken: datoCmsCmaToken });
 
   try {
     const site = await client.site.find();
@@ -48,68 +49,86 @@ export const dailyBackupHandler: Handler = async () => {
     (environment) => environment.meta.primary,
   );
 
+  if (!mainEnvironment) {
+    console.error('No primary environment found');
+    return { statusCode: 500, body: 'No primary environment found' };
+  }
+
+  const dailyBackupId = `backup-${new Date().toISOString().split('T')[0]}`;
+
   const previousBackups = environments.filter(
     (environment) =>
-      environment.id.match('backup') && !environment.meta.primary,
+      !environment.meta.primary && BACKUP_ID_PATTERN.test(environment.id),
   );
 
   console.log(`Found ${previousBackups.length} previous backups`);
 
-  const dailyBackupId = `backup-${new Date().toISOString().split('T')[0]}`;
-
+  // Never delete today's backup: a concurrent run may have just created it.
+  const cutoff = Date.now() - keepAtLeastDays * DAY_MS;
   const backupsToDelete = previousBackups.filter((backup) => {
     if (backup.id === dailyBackupId) {
-      return true;
+      return false;
     }
-
-    const backupDate = new Date(backup.id.split('-').slice(1).join('-'));
-    return (
-      backupDate < new Date(Date.now() - keepAtLeastDays * 24 * 60 * 60 * 1000)
-    );
+    const backupDate = new Date(backup.id.match(BACKUP_ID_PATTERN)![1]);
+    return backupDate.getTime() < cutoff;
   });
 
   console.log(`Found ${backupsToDelete.length} backups to delete`);
 
-  try {
-    await Promise.all(
-      backupsToDelete.map(async (backup) => {
-        console.log(`Deleting backup ${backup.id}`);
-        await client.environments.destroy(backup.id);
-        console.log(`Deleted backup ${backup.id}`);
-      }),
-    );
+  const deletions = await Promise.allSettled(
+    backupsToDelete.map(async (backup) => {
+      console.log(`Deleting backup ${backup.id}`);
+      await client.environments.destroy(backup.id);
+      console.log(`Deleted backup ${backup.id}`);
+    }),
+  );
+  deletions.forEach((result, index) => {
+    if (result.status === 'rejected') {
+      console.warn(
+        `Error deleting backup ${backupsToDelete[index].id}`,
+        result.reason,
+      );
+    }
+  });
 
-    console.log(`Deleted ${backupsToDelete.length} backups`);
-  } catch (error) {
-    console.warn('Error deleting backups', error);
-  }
-
-  console.log(`Creating backup for environment ${mainEnvironment!.id}`);
-
-  try {
-    await client.environments.fork(
-      mainEnvironment!.id,
-      {
-        id: dailyBackupId,
-      },
-      {
-        fast: true,
-        force: true,
-      },
-    );
-  } catch (error) {
-    console.warn('Error creating backup', error);
-
+  if (previousBackups.some((backup) => backup.id === dailyBackupId)) {
+    console.log(`Backup ${dailyBackupId} already exists, skipping`);
     return {
-      statusCode: 500,
-      body: `Error creating backup`,
+      statusCode: 200,
+      body: `Backup ${dailyBackupId} already exists`,
     };
   }
 
-  console.log(`Backup created for environment ${mainEnvironment!.id}`);
+  console.log(`Creating backup ${dailyBackupId} of ${mainEnvironment.id}`);
+
+  try {
+    await client.environments.fork(
+      mainEnvironment.id,
+      { id: dailyBackupId },
+      { fast: true, force: true },
+    );
+  } catch (error) {
+    // A concurrent run created the same backup between our list and fork.
+    const exists = await client.environments
+      .find(dailyBackupId)
+      .then(() => true)
+      .catch(() => false);
+    if (exists) {
+      console.log(`Backup ${dailyBackupId} was created concurrently`);
+      return {
+        statusCode: 200,
+        body: `Backup ${dailyBackupId} already exists`,
+      };
+    }
+
+    console.error('Error creating backup', error);
+    return { statusCode: 500, body: 'Error creating backup' };
+  }
+
+  console.log(`Backup ${dailyBackupId} created`);
 
   return {
     statusCode: 200,
-    body: `Backup created for environment ${mainEnvironment!.id}`,
+    body: `Backup ${dailyBackupId} created for environment ${mainEnvironment.id}`,
   };
 };
