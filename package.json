@@ -55,10 +55,10 @@
     "@datocms/cda-client": "^0.3.2",
     "@datocms/cma-client": "^6.8.0",
     "@datocms/cma-client-node": "^6.1.3",
-    "@graphql-codegen/cli": "^6.3.1",
-    "@graphql-codegen/typed-document-node": "^6.1.8",
-    "@graphql-codegen/typescript": "^5.0.10",
-    "@graphql-codegen/typescript-operations": "^5.1.0",
+    "@graphql-codegen/cli": "^7.4.6",
+    "@graphql-codegen/typed-document-node": "^7.2.0",
+    "@graphql-codegen/typescript": "^6.1.2",
+    "@graphql-codegen/typescript-operations": "^6.2.0",
     "@graphql-typed-document-node/core": "^3.2.0",
     "@netlify/functions": "^6.0.3",
     "@types/jsonwebtoken": "^9.0.10",
@@ -67,7 +67,7 @@
     "jsonwebtoken": "^9.0.3",
     "lefthook": "^2.2.2",
     "lodash": "^4.18.1",
-    "node-html-parser": "^9.0.5",
+    "node-html-parser": "^9.0.22",
     "schema-dts": "^2.1.0",
     "serialize-error": "^13.0.2",
     "typescript": "^6.0.3"
@@ -78,5 +78,10 @@
     "prettier-plugin-astro": "^1.1.2",
     "sass-embedded": "^1.106.1",
     "vitest": "^5.0.5"
+  },
+  "overrides": {
+    "css-what": "^8.1.0",
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.8"
   }
 }
