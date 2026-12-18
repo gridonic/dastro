@@ -1,0 +1,77 @@
+# Dastro 3.5 — manual patch
+
+## 1. GraphQL codegen 7: keep `__typename` in generated types
+
+Dastro now uses `@graphql-codegen/cli` 7 and `typescript-operations` 6, which
+no longer pull the vulnerable `@graphql-tools/utils` 11. The generated types
+changed; the queries sent at runtime did not.
+
+- `__typename` is only emitted where the query selects it. Without it,
+  `usePageRecord(page).modulesOfType(...)` resolves to `never`.
+- Nullable fields are `T | null` instead of optional `?: T | null`.
+- `MakeOptional`, `MakeMaybe` and `MakeEmpty` are no longer generated.
+
+Add `nonOptionalTypename: true` to the `config:` of
+`.astro/generated/datocms.types.ts` in `graphql.config.yml`:
+
+```yaml
+generates:
+  .astro/generated/datocms.types.ts:
+    plugins:
+      - typescript
+      - typescript-operations
+      - typed-document-node
+    config:
+      nonOptionalTypename: true
+      # … keep the existing options
+```
+
+Then regenerate and check:
+
+```sh
+npx astro sync && npx astro check
+```
+
+Code that relied on optional (`?:`) fields or on `MakeOptional` & co. may need
+small type fixes.
+
+## 2. Overrides for vulnerable transitive packages
+
+Some vulnerable packages come in through dependencies that have no fixed
+release yet (`svgo` via `astro`, `@netlify/zip-it-and-ship-it`,
+`graphql-config`). Overrides in dastro do not reach the project, so add them to
+the project's `package.json` (merge with existing `overrides`):
+
+```json
+"overrides": {
+  "css-what@^7": "^8.1.0",
+  "glob@^13": "^14.0.6",
+  "minimatch@^10": "^11.0.8"
+}
+```
+
+Keep the version selectors (`@^7`, `@^13`, `@^10`). A plain `"minimatch"`
+override would also replace eslint's minimatch 3, which has a different API.
+Do not scope them under a package (`"graphql-config": { "minimatch": … }`)
+either: npm then writes a lockfile that `npm ci` rejects.
+
+npm keeps the existing lockfile entries, so drop them before installing:
+
+```sh
+node -e 'const fs=require("fs");const l=JSON.parse(fs.readFileSync("package-lock.json"));for(const k of Object.keys(l.packages))if(/(^|\/)node_modules\/(css-what|glob|minimatch)$/.test(k)&&!k.startsWith("node_modules/npm/"))delete l.packages[k];fs.writeFileSync("package-lock.json",JSON.stringify(l,null,2)+"\n")'
+npm install
+```
+
+Check that nothing is `invalid` and that a clean install still works:
+
+```sh
+npm ls css-what glob minimatch | grep invalid   # no output
+rm -rf node_modules && npm ci
+```
+
+Copies under `node_modules/npm/` belong to the npm bundled with the `datocms`
+CLI and cannot be overridden.
+
+`tar` (via `@astrojs/netlify`) stays on 7.x until `@mapbox/node-pre-gyp` and
+`@netlify/edge-bundler` support tar 8. Do not override it: tar 8 has a new API
+and breaks them.
