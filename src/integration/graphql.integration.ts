@@ -14,9 +14,13 @@ export default function graphqlIntegration(): AstroIntegration {
     Record<string, Types.Config>
   > {
     // hacky, need to extend the type of the config, as it does not contain projects
-    const { config } = await loadCodegenConfig({
+    const result = await loadCodegenConfig({
       configFilePath: 'graphql.config.yml',
     });
+    if (!result) {
+      throw new Error('No GraphQL codegen config found in graphql.config.yml');
+    }
+    const { config } = result;
     if ('projects' in config) {
       return config.projects as Record<string, Types.Config>;
     }
